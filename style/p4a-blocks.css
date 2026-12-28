@@ -527,3 +527,27 @@ html[data-night="on"] .p4a-lesson-name, html[data-night="on"] .p4a-lesson-step-t
   .p4a-index-row { grid-template-columns: 1fr auto; }
   .p4a-index-desc { grid-column: 1 / -1; }
 }
+
+/* Sidebar settings: a button pinned to the bottom of the sidebar; its panel
+   (theme controls) opens upward. */
+.p4a-2 { display: flex; flex-direction: column; }
+.p4a-2 > * { flex-shrink: 0; }
+.p4a-settings { position: sticky; bottom: -28px; margin: auto -20px -28px; padding: 10px 20px 14px; background: rgba(255,255,255,0.7); border-top: 1px solid rgba(0,0,0,0.08); z-index: 5; }
+.p4a-settings > summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; padding: 6px 8px; border-radius: 5px; user-select: none; }
+.p4a-settings > summary::-webkit-details-marker { display: none; }
+.p4a-settings > summary:hover, .p4a-settings[open] > summary { background: rgba(0,0,0,0.06); }
+.p4a-settings-body { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 6px); padding: 14px 14px 12px; background: #fff; border: 1px solid rgba(0,0,0,0.12); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
+.p4a-settings-body .p4a-theme { margin-bottom: 0; }
+html[data-night="on"] .p4a-settings { background: rgba(20,22,26,0.8); border-top-color: rgba(255,255,255,0.1); }
+html[data-night="on"] .p4a-settings > summary { color: #f2f2f4; }
+html[data-night="on"] .p4a-settings-body { background: #1c1f24; border-color: rgba(255,255,255,0.14); }
+@media (max-width: 900px) { .p4a-settings { bottom: 0; } }
+
+/* Categorised resource links */
+.p4a-res-cols { columns: 2 280px; column-gap: 48px; }
+.p4a-res-group { break-inside: avoid; margin: 0 0 22px; }
+.p4a-res-h { font-family: 'Alef', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 10px; }
+
+/* Copy/download icon bar is a docs-style feature; classic keeps its Copy buttons. */
+html:not([data-style="docs"]) .p4a-copybar { display: none; }
+html .p4a-copy-src[hidden] { display: none !important; }

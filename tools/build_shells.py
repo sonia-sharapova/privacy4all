@@ -10,10 +10,10 @@ them for 30 days).
 """
 import html, json, os, sys
 
-VERSION = '20261130'
+VERSION = '20261225h'
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONTS = ('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=Averia+Libre:wght@700'
-         '&amp;family=Poppins:wght@500;600;700&amp;family=Alef:wght@400&amp;family=Istok+Web:wght@400;700&amp;display=swap')
+         '&amp;family=Poppins:wght@500;600;700&amp;family=Alef:wght@400&amp;family=Istok+Web:wght@400;700&amp;family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&amp;display=swap')
 
 def shell(page_id, title, root):
     return f'''<!DOCTYPE html>
@@ -27,6 +27,8 @@ def shell(page_id, title, root):
 <link href="{FONTS}" rel="stylesheet">
 <link rel="stylesheet" href="{root}styles.css?v={VERSION}">
 <link rel="stylesheet" href="{root}style/p4a-blocks.css?v={VERSION}">
+<link rel="stylesheet" href="{root}style/docs-palette.css?v={VERSION}">
+<link rel="stylesheet" href="{root}style/docs.css?v={VERSION}">
 </head>
 <body data-page="{page_id}" data-root="{root}">
 <noscript><p style="padding:40px;font-family:sans-serif">{html.escape(title)} — this site needs JavaScript to display its content.</p></noscript>

@@ -88,102 +88,122 @@
         {
           "label": "Awesome Piracy",
           "url": "https://github.com/Igglybuff/awesome-piracy/blob/master/readme.md",
-          "desc": "A curated list of arrrrrrrrr!"
+          "desc": "A curated list of arrrrrrrrr!",
+          "group": "Guides & directories"
         },
         {
           "label": "Defensive Computing Checklist",
           "url": "https://defensivecomputingchecklist.com/",
-          "desc": "Internet-related security steps."
+          "desc": "Internet-related security steps.",
+          "group": "Guides & directories"
         },
         {
           "label": "Dig Deeper",
           "url": "https://digdeeper.neocities.org/index.xhtml",
-          "desc": "Everything on cybersecurity, hacking, and privacy."
-        },
-        {
-          "label": "Hack Skills",
-          "url": "https://www.root-me.org/?lang=en",
-          "desc": "Develop your hacking skills."
-        },
-        {
-          "label": "Hacking Your Neighbours WiFi",
-          "url": "https://mango.pdf.zone/hacking-your-neighbours-wifi/",
-          "desc": "How-to on hacking WiFi."
-        },
-        {
-          "label": "Have I Been PWNED",
-          "url": "https://haveibeenpwned.com/",
-          "desc": "Check if your email is in a data breach."
-        },
-        {
-          "label": "How Secure Is My Password?",
-          "url": "https://www.security.org/how-secure-is-my-password/",
-          "desc": "Check password security."
-        },
-        {
-          "label": "Hyphanet",
-          "url": "https://www.hyphanet.org/index.html",
-          "desc": "FreeNet."
-        },
-        {
-          "label": "IP Filter",
-          "url": "https://github.com/fonic/ipfilter",
-          "desc": "ipfilter updater & generator."
-        },
-        {
-          "label": "I2P",
-          "url": "https://geti2p.net/en/",
-          "desc": "Invisible Internet Project."
-        },
-        {
-          "label": "JustDeleteMe",
-          "url": "https://backgroundchecks.org/justdeleteme/",
-          "desc": "Direct links to delete your account from web services."
-        },
-        {
-          "label": "LogMeIn Hamachi",
-          "url": "https://secure.logmein.com/products/hamachi/",
-          "desc": "VPN software."
-        },
-        {
-          "label": "OpenPuff",
-          "url": "https://embeddedsw.net/OpenPuff_Steganography_Home.html",
-          "desc": "Stenography tool."
+          "desc": "Everything on cybersecurity, hacking, and privacy.",
+          "group": "Guides & directories"
         },
         {
           "label": "PRISM Break",
           "url": "https://prism-break.org/en/",
-          "desc": "Opt out of global data surveillance programs."
+          "desc": "Opt out of global data surveillance programs.",
+          "group": "Guides & directories"
         },
         {
           "label": "PrivacyTools.io",
           "url": "https://www.privacytools.io/",
-          "desc": "Privacy tools guide for encrypted software."
+          "desc": "Privacy tools guide for encrypted software.",
+          "group": "Guides & directories"
         },
         {
-          "label": "Security practice games",
-          "url": "https://overthewire.org/wargames/",
-          "desc": "Games to develop security practices."
+          "label": "Have I Been PWNED",
+          "url": "https://haveibeenpwned.com/",
+          "desc": "Check if your email is in a data breach.",
+          "group": "Accounts & passwords"
         },
         {
-          "label": "SpywareBlaster",
-          "url": "http://www.brightfort.com/spywareblaster.html",
-          "desc": "Pre-emptive blocking protection."
+          "label": "How Secure Is My Password?",
+          "url": "https://www.security.org/how-secure-is-my-password/",
+          "desc": "Check password security.",
+          "group": "Accounts & passwords"
         },
         {
-          "label": "SpywareWatchdog",
-          "url": "https://spyware.neocities.org/",
-          "desc": "Tool for spyware awareness."
+          "label": "JustDeleteMe",
+          "url": "https://backgroundchecks.org/justdeleteme/",
+          "desc": "Direct links to delete your account from web services.",
+          "group": "Accounts & passwords"
+        },
+        {
+          "label": "Hyphanet",
+          "url": "https://www.hyphanet.org/index.html",
+          "desc": "FreeNet.",
+          "group": "Anonymous networks"
+        },
+        {
+          "label": "I2P",
+          "url": "https://geti2p.net/en/",
+          "desc": "Invisible Internet Project.",
+          "group": "Anonymous networks"
         },
         {
           "label": "Tor",
           "url": "https://torproject.org/",
-          "desc": "Free anonymizing proxy with SOCKS interface."
+          "desc": "Free anonymizing proxy with SOCKS interface.",
+          "group": "Anonymous networks"
         },
         {
           "label": "ZeroNet",
           "url": "https://zeronet.io/",
-          "desc": "Open, free and uncensorable websites."
+          "desc": "Open, free and uncensorable websites.",
+          "group": "Anonymous networks"
+        },
+        {
+          "label": "IP Filter",
+          "url": "https://github.com/fonic/ipfilter",
+          "desc": "ipfilter updater & generator.",
+          "group": "Security tools"
+        },
+        {
+          "label": "LogMeIn Hamachi",
+          "url": "https://secure.logmein.com/products/hamachi/",
+          "desc": "VPN software.",
+          "group": "Security tools"
+        },
+        {
+          "label": "OpenPuff",
+          "url": "https://embeddedsw.net/OpenPuff_Steganography_Home.html",
+          "desc": "Stenography tool.",
+          "group": "Security tools"
+        },
+        {
+          "label": "SpywareBlaster",
+          "url": "http://www.brightfort.com/spywareblaster.html",
+          "desc": "Pre-emptive blocking protection.",
+          "group": "Security tools"
+        },
+        {
+          "label": "SpywareWatchdog",
+          "url": "https://spyware.neocities.org/",
+          "desc": "Tool for spyware awareness.",
+          "group": "Security tools"
+        },
+        {
+          "label": "Hack Skills",
+          "url": "https://www.root-me.org/?lang=en",
+          "desc": "Develop your hacking skills.",
+          "group": "Learn by hacking"
+        },
+        {
+          "label": "Hacking Your Neighbours WiFi",
+          "url": "https://mango.pdf.zone/hacking-your-neighbours-wifi/",
+          "desc": "How-to on hacking WiFi.",
+          "group": "Learn by hacking"
+        },
+        {
+          "label": "Security practice games",
+          "url": "https://overthewire.org/wargames/",
+          "desc": "Games to develop security practices.",
+          "group": "Learn by hacking"
         }
       ],
       "items": [],

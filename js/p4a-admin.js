@@ -472,7 +472,7 @@
           fields: [
             { key: 'label', label: 'Name (leave empty for a page link to use the page’s name)', type: 'text' },
             { key: 'url', label: 'Link', type: 'link' },
-            { key: 'icon', label: 'Icon (optional)', type: 'image' },
+            { key: 'icon', label: 'Icon (optional — without one, a page link shows that page’s picture)', type: 'image' },
             { key: 'meta', label: 'Small caption, e.g. “Desktop, Android · Free” (cards/rows)', type: 'text' },
             { key: 'desc', label: 'Description (cards/rows)', type: 'html', small: true },
             { key: 'linkText', label: 'Button / link text (cards/rows, e.g. “Download”)', type: 'text' }
@@ -816,7 +816,7 @@
         ['✕', function () { confirmBox('Delete the subsection “' + (subs[si].title || '') + '” and everything in it?', function () { subs.splice(si, 1); changed('page'); }); }, 'danger', 'Delete']
       ], 'p4a-ed-subtools');
       el.insertBefore(tb, el.firstChild);
-      el.appendChild(addButton('+ Add element', function () { addBlockTo(listFor('sub', si), listFor('sub', si).length); }));
+      (el.querySelector('.p4a-sub-body') || el).appendChild(addButton('+ Add element', function () { addBlockTo(listFor('sub', si), listFor('sub', si).length); }));
     });
 
     var outro = main.querySelector('.p4a-outro');
@@ -841,7 +841,7 @@
     f.push({ key: 'description', label: 'Description', type: 'html' });
     if (sec.layout === 'resources') f.push({ key: 'links', label: 'Links', type: 'list', itemLabel: 'link', make: function () { return {}; },
       summary: function (l) { return l.label; },
-      fields: [{ key: 'label', label: 'Name', type: 'text' }, { key: 'url', label: 'Link', type: 'link' }, { key: 'desc', label: 'Description', type: 'text' }] });
+      fields: [{ key: 'label', label: 'Name', type: 'text' }, { key: 'url', label: 'Link', type: 'link' }, { key: 'desc', label: 'Description', type: 'text' }, { key: 'group', label: 'Category (links with the same category are listed together under it)', type: 'text' }] });
     return f;
   }
 

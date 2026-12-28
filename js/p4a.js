@@ -19,7 +19,7 @@
 
   var body = document.body;
   var ROOT = body.getAttribute('data-root') || '';
-  var VERSION = '20261130';
+  var VERSION = '20261225h';
   var pageId = body.getAttribute('data-page') || '';
   if (pageId === '?') {
     pageId = (new URLSearchParams(location.search).get('id') || '').replace(/[^a-z0-9-]/g, '');
@@ -129,6 +129,27 @@
       if (val === undefined) return localStorage.getItem(key);
       if (val === null) localStorage.removeItem(key); else localStorage.setItem(key, val);
     } catch (e) { return null; }
+  }
+
+  /* ---------- look: "docs" (default) or "classic" ----------
+     docs    — style/docs.css: solid pages, optional header image + frost.
+     classic — the original glass look (styles.css + p4a-blocks.css alone).
+     Choose with Theme → Style, or ?style=classic / ?style=docs. */
+  var html = document.documentElement;
+  var STYLES = ['docs', 'classic'];
+  var qStyle = new URLSearchParams(location.search).get('style');
+  if (STYLES.indexOf(qStyle) !== -1) store('p4a-style', qStyle);
+  var STYLE = STYLES.indexOf(store('p4a-style')) !== -1 ? store('p4a-style') : 'docs';
+  P.style = STYLE;
+  html.setAttribute('data-style', STYLE);
+  if (STYLE === 'docs') {
+    var dark = store('p4a-theme') ? store('p4a-theme') === 'dark'
+      : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    html.setAttribute('data-theme', dark ? 'dark' : 'light');
+    html.setAttribute('data-hc', store('p4a-hc') === 'on' ? 'on' : 'off');
+    html.setAttribute('data-hdrimg', store('p4a-hdrimg') === 'off' ? 'off' : 'on');
+    var fr = parseFloat(store('p4a-frost'));
+    html.style.setProperty('--frost', String(isNaN(fr) ? 0.6 : Math.min(1, Math.max(0, fr))));
   }
 
   function getJSON(path) {
@@ -272,12 +293,86 @@
     return out;
   }
 
+  function styleSelect() {
+    return '<label>Style<select id="theme-style">' +
+      '<option value="docs"' + (STYLE === 'docs' ? ' selected' : '') + '>Docs</option>' +
+      '<option value="classic"' + (STYLE === 'classic' ? ' selected' : '') + '>Classic</option></select></label>';
+  }
+  function themePanel() {
+    if (STYLE === 'docs') {
+      return '<div class="p4a-theme">' +
+        '<label><input type="checkbox" id="theme-dark">Dark mode</label>' +
+        '<label><input type="checkbox" id="theme-hc">High contrast</label>' +
+        '<label><input type="checkbox" id="theme-hdrimg">Header image</label>' +
+        '<label class="p4a-theme-range" for="theme-frost">Frost' +
+          '<input type="range" id="theme-frost" min="0" max="100" step="5" value="60" aria-describedby="theme-frost-ends">' +
+          '<span class="p4a-theme-range-ends" id="theme-frost-ends" aria-hidden="true"><span>Clear</span><span>Frosted</span></span>' +
+        '</label>' + styleSelect() +
+      '</div>';
+    }
+    return '<div class="p4a-theme">' +
+      '<label><input type="checkbox" id="theme-night">Night mode</label>' +
+      '<label><input type="checkbox" id="theme-contrast">High contrast</label>' +
+      '<label><input type="checkbox" id="theme-backdrop" checked>Backdrop visibility</label>' +
+      '<label class="p4a-theme-range" for="theme-glass">Glass' +
+        '<input type="range" id="theme-glass" min="0" max="150" step="5" value="100" aria-describedby="theme-glass-ends">' +
+        '<span class="p4a-theme-range-ends" id="theme-glass-ends" aria-hidden="true"><span>CLEAR</span><span>FROSTED</span></span>' +
+      '</label>' + styleSelect() +
+    '</div>';
+  }
+
+  function wireTheme() {
+    // Settings popover: closes on Escape or a click outside it.
+    var settings = document.getElementById('p4a-settings');
+    document.addEventListener('click', function (e) { if (settings.open && !settings.contains(e.target)) settings.open = false; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') settings.open = false; });
+    var sel = document.getElementById('theme-style');
+    sel.addEventListener('change', function () { store('p4a-style', sel.value); location.reload(); });
+    if (STYLE === 'docs') {
+      var frost = document.getElementById('theme-frost');
+      var img = document.getElementById('theme-hdrimg');
+      [['theme-dark', 'data-theme', 'p4a-theme', 'dark', 'light'], ['theme-hc', 'data-hc', 'p4a-hc', 'on', 'off'],
+       ['theme-hdrimg', 'data-hdrimg', 'p4a-hdrimg', 'on', 'off']].forEach(function (t) {
+        var el = document.getElementById(t[0]);
+        el.checked = html.getAttribute(t[1]) === t[3];
+        el.addEventListener('change', function () {
+          var v = el.checked ? t[3] : t[4];
+          html.setAttribute(t[1], v); store(t[2], v);
+          frost.disabled = !img.checked;
+        });
+      });
+      frost.value = Math.round(parseFloat(getComputedStyle(html).getPropertyValue('--frost')) * 100) || 0;
+      frost.disabled = !img.checked;
+      frost.addEventListener('input', function () {
+        var v = (frost.value / 100).toString();
+        html.style.setProperty('--frost', v); store('p4a-frost', v);
+      });
+      return;
+    }
+    [['theme-night', 'data-night'], ['theme-contrast', 'data-contrast'], ['theme-backdrop', 'data-backdrop']].forEach(function (p) {
+      var el = document.getElementById(p[0]);
+      var cur = html.getAttribute(p[1]);
+      if (cur) el.checked = cur === 'on';
+      el.addEventListener('change', function () { html.setAttribute(p[1], el.checked ? 'on' : 'off'); });
+    });
+    if (!P._glass) {
+      P._glass = true;
+      var s = document.createElement('script');
+      s.src = ROOT + 'js/glass.js?v=' + VERSION;
+      document.body.appendChild(s);
+    }
+  }
+
   function chrome() {
     var site = P.site;
     var toc = tocEntries();
     var isHome = pageId === 'home';
     var crumbs = '';
-    var nav = (site.nav || []).map(function (n) {
+    var navInSidebar = STYLE === 'docs' && !isHome;
+    var sideNav = navInSidebar && (site.nav || []).length ? '<nav class="p4a-7 p4a-sb-site" aria-label="Site">' + site.nav.map(function (n) {
+      return '<a ' + linkAttrs(n.url) + ' class="p4a-8">' + esc(n.label) + '</a>';
+    }).join('') + '</nav>' : '';
+    var nav = navInSidebar ? '' : (site.nav || []).map(function (n) {
       return '<a ' + linkAttrs(n.url) + ' class="p4a-o">' + esc(n.label) + '</a>';
     }).join('');
     var cats = '<option value="All">All</option>' + site.sections.filter(function (s) { return s.layout !== 'resources'; })
@@ -287,20 +382,13 @@
       '<div class="p4a-0"><div class="p4a-1">' +
       '<div class="p4a-nav-scrim" id="p4a-nav-scrim"></div>' +
       '<aside class="p4a-2" id="p4a-sidebar">' +
-        (isHome ? '<div class="p4a-3">p4a</div>' : '<a href="' + esc(href('home')) + '" class="p4a-3">p4a</a>') +
+        (isHome ? '<div class="p4a-3">p4a</div>' : '<a href="' + esc(href('home')) + '" class="p4a-3">p4a</a>') + sideNav +
         (toc.length ? '<div class="p4a-4">ON THIS PAGE</div><nav class="p4a-5" id="p4a-toc">' +
           toc.map(function (t) { return '<a href="' + esc(t.href) + '" class="p4a-6">' + esc(t.label) + '</a>'; }).join('') + '</nav>' : '') +
         '<div id="p4a-sidebar-groups">' + sidebarGroups() + '</div>' +
-        '<div class="p4a-4">THEME</div>' +
-        '<div class="p4a-theme">' +
-          '<label><input type="checkbox" id="theme-night">Night mode</label>' +
-          '<label><input type="checkbox" id="theme-contrast">High contrast</label>' +
-          '<label><input type="checkbox" id="theme-backdrop" checked>Backdrop visibility</label>' +
-          '<label class="p4a-theme-range" for="theme-glass">Glass' +
-            '<input type="range" id="theme-glass" min="0" max="150" step="5" value="100" aria-describedby="theme-glass-ends">' +
-            '<span class="p4a-theme-range-ends" id="theme-glass-ends" aria-hidden="true"><span>CLEAR</span><span>FROSTED</span></span>' +
-          '</label>' +
-        '</div>' +
+        '<details class="p4a-settings" id="p4a-settings"><summary class="p4a-settings-btn">' +
+          '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0a8.2 8.2 0 0 1 .701.031C9.444.095 9.99.645 10.16 1.29l.288 1.107c.018.066.079.158.212.224.231.114.454.243.668.386.123.082.233.09.299.071l1.103-.303c.644-.176 1.392.021 1.82.63.27.385.506.792.704 1.218.315.675.111 1.422-.364 1.891l-.814.806c-.049.048-.098.147-.088.294.016.257.016.515 0 .772-.01.147.038.246.088.294l.814.806c.475.469.679 1.216.364 1.891a7.977 7.977 0 0 1-.704 1.217c-.428.61-1.176.807-1.82.63l-1.102-.302c-.067-.019-.177-.011-.3.071a5.909 5.909 0 0 1-.668.386c-.133.066-.194.158-.211.224l-.29 1.106c-.168.646-.715 1.196-1.458 1.26a8.006 8.006 0 0 1-1.402 0c-.743-.064-1.289-.614-1.458-1.26l-.289-1.106c-.018-.066-.079-.158-.212-.224a5.738 5.738 0 0 1-.668-.386c-.123-.082-.233-.09-.299-.071l-1.103.303c-.644.176-1.392-.021-1.82-.63a8.12 8.12 0 0 1-.704-1.218c-.315-.675-.111-1.422.363-1.891l.815-.806c.05-.048.098-.147.088-.294a6.214 6.214 0 0 1 0-.772c.01-.147-.038-.246-.088-.294l-.815-.806C.635 6.045.431 5.298.746 4.623a7.92 7.92 0 0 1 .704-1.217c.428-.61 1.176-.807 1.82-.63l1.102.302c.067.019.177.011.3-.071.214-.143.437-.272.668-.386.133-.066.194-.158.211-.224l.29-1.106C6.009.645 6.556.095 7.299.03 7.53.01 7.764 0 8 0Zm0 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>' +
+          'Settings</summary><div class="p4a-settings-body"><div class="p4a-4">THEME</div>' + themePanel() + '</div></details>' +
       '</aside>' +
       '<div class="p4a-a"><div class="p4a-b"></div>' +
       '<header class="p4a-c"><div class="p4a-i">' +
@@ -311,10 +399,11 @@
           '<button type="submit" id="search-go" class="p4a-h">Go</button>' +
         '</form></div>' +
         '<div class="p4a-j"><div>' +
-          (isHome ? '<div class="p4a-k">privacy4all</div><p class="p4a-l" data-edit-site="tagline">' + rich(site.tagline) + '</p>'
+          (isHome ? '<div class="p4a-k">privacy4all</div><p class="p4a-l" data-edit-site="tagline">' + rich(site.tagline).replace(/<br\s*\/?>/gi, '<span class="p4a-sp"> </span>$&') + '</p>'
+                  : STYLE === 'docs' ? '<div class="p4a-hdr-page" id="p4a-hdr-page"></div>'
                   : '<a href="' + esc(href('home')) + '" class="p4a-k" style="text-decoration:none; color:inherit;">privacy4all</a>') +
           '<div id="search-message" class="p4a-m"></div>' +
-        '</div><nav class="p4a-n">' + nav + '</nav></div>' +
+        '</div>' + (nav ? '<nav class="p4a-n">' + nav + '</nav>' : '') + '</div>' +
       '</div></header>' +
       '<div class="p4a-p"><main class="p4a-q" id="p4a-main"></main>' +
       '<footer id="contact" class="p4a-1q">' + esc(site.footer || '') +
@@ -352,7 +441,7 @@
           var pic = pg.image ? '<div class="p4a-13">' + img(pg.image, 'p4a-14', pg.title) + '</div>'
             : '<div class="p4a-16"><div class="p4a-17">' + esc(pg.title) + '</div><div class="p4a-18"><span class="p4a-19"></span><span class="p4a-1a">' + esc(pg.summary || 'In progress') + '</span></div></div>';
           return '<a href="' + esc(href(id)) + '" id="topic-' + esc(id) + '" class="p4a-12" data-item="' + i + '">' + pic +
-            '<div class="p4a-15">' + esc(pg.title.toUpperCase()) + '</div></a>';
+            '<div class="p4a-15">' + esc(pg.title) + '</div></a>';
         }).join('') + '<span class="p4a-add-slot" data-add="entry"></span></div>' +
         '<div class="p4a-1b p4a-rich p4a-sec-desc">' + rich(sec.description) + '</div></div>';
     },
@@ -366,11 +455,27 @@
     },
     resources: function (sec) {
       return (sec.description ? '<div class="p4a-21 p4a-rich p4a-sec-desc">' + rich(sec.description) + '</div>' : '') +
-        '<ul class="p4a-1p">' + (sec.links || []).map(function (l) {
-          return '<li><a ' + linkAttrs(l.url) + '><b>' + esc(l.label) + '</b></a>' + (l.desc ? ' &mdash; ' + esc(l.desc) : '') + '</li>';
-        }).join('') + '</ul>';
+        resourceList(sec.links || []);
     }
   };
+
+  // Resource links; with categories (link.group) they're grouped under headers,
+  // in the order each category first appears.
+  function resourceList(links) {
+    function li(l) {
+      return '<li><a ' + linkAttrs(l.url) + '><b>' + esc(l.label) + '</b></a>' + (l.desc ? ' &mdash; ' + esc(l.desc) : '') + '</li>';
+    }
+    if (!links.some(function (l) { return l.group; })) return '<ul class="p4a-1p">' + links.map(li).join('') + '</ul>';
+    var order = [], by = {};
+    links.forEach(function (l) {
+      var g = l.group || 'Other';
+      if (!by[g]) { by[g] = []; order.push(g); }
+      by[g].push(l);
+    });
+    return '<div class="p4a-res-cols">' + order.map(function (g) {
+      return '<div class="p4a-res-group"><h3 class="p4a-res-h">' + esc(g) + '</h3><ul class="p4a-1p">' + by[g].map(li).join('') + '</ul></div>';
+    }).join('') + '</div>';
+  }
 
   function renderHome() {
     return P.site.sections.map(function (sec, i) {
@@ -379,7 +484,9 @@
       var more = sec.page && P.site.pages[sec.page] && (total > shown || sec.layout === 'resources')
         ? '<a href="' + esc(href(sec.page)) + '" class="p4a-see-all">See all' + (total > shown ? ' ' + total : '') + ' &rarr;</a>' : '';
       return '<section id="' + esc(sec.id) + '" class="' + (i === 0 ? 'p4a-r' : 'p4a-z') + ' p4a-home-sec" data-section="' + i + '">' +
-        '<div class="p4a-sec-head"><h2 class="p4a-s">' + esc(sec.title.toUpperCase()) + '</h2>' + more + '</div>' + fn(sec) + '</section>';
+        '<div class="p4a-sec-head"><h2 class="p4a-s">' +
+          (sec.page && P.site.pages[sec.page] ? '<a href="' + esc(href(sec.page)) + '" class="p4a-sec-link">' + esc(sec.title) + '</a>' : esc(sec.title)) +
+          '</h2>' + more + '</div>' + fn(sec) + '</section>';
     }).join('');
   }
 
@@ -435,7 +542,7 @@
       }).join('') + '</div>';
     }
     if (b.style === 'list') {
-      return '<ol class="p4a-ol" start="' + start + '">' + items.map(function (it) {
+      return '<ol class="p4a-ol" start="' + start + '" style="--start:' + start + '">' + items.map(function (it) {
         return '<li>' + (it.title ? '<b>' + esc(it.title) + '</b> ' : '') + '<span class="p4a-rich">' + rich(it.text) + '</span></li>';
       }).join('') + '</ol>';
     }
@@ -453,7 +560,7 @@
     var items = b.items || [];
     if (b.style === 'cards') {
       return '<div class="p4a-grid cols-' + cols(b.cols, 3) + '">' + items.map(function (it) {
-        return '<div class="p4a-23 p4a-redirect-card">' + (it.icon ? img(it.icon, 'p4a-26-icon', '') : placeholder(itemLabel(it), 'p4a-ph-sm')) +
+        return '<div class="p4a-23 p4a-redirect-card">' + itemIcon(it) +
           '<div class="p4a-24"><a ' + linkAttrs(it.url) + ' class="p4a-plain">' + esc(itemLabel(it)) + '</a></div>' +
           (it.meta ? '<div class="p4a-meta">' + esc(it.meta) + '</div>' : '') +
           (it.desc ? '<div class="p4a-25 p4a-rich">' + rich(it.desc) + '</div>' : '') +
@@ -462,7 +569,7 @@
     }
     if (b.style === 'rows') {
       return '<div class="p4a-redirect-rows">' + items.map(function (it) {
-        return '<div class="p4a-redirect-row">' + (it.icon ? img(it.icon, 'p4a-26-icon', '') : placeholder(itemLabel(it), 'p4a-ph-sm')) +
+        return '<div class="p4a-redirect-row">' + itemIcon(it) +
           '<div class="p4a-redirect-row-text"><div class="p4a-24">' + esc(itemLabel(it)) + '</div>' +
           (it.meta ? '<div class="p4a-meta">' + esc(it.meta) + '</div>' : '') +
           (it.desc ? '<div class="p4a-25 p4a-rich">' + rich(it.desc) + '</div>' : '') + '</div>' +
@@ -514,22 +621,60 @@
     }).join('') + '</ul>';
   };
 
+  // Copy / download icons in the top-right corner of copyable content (docs
+  // style; the classic look keeps its "Copy" buttons).
+  var ICON = {
+    copy: '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M5.75 1h6.5c.97 0 1.75.78 1.75 1.75v6.5c0 .97-.78 1.75-1.75 1.75H11v1.25c0 .97-.78 1.75-1.75 1.75h-6.5C1.78 14 1 13.22 1 12.25v-6.5C1 4.78 1.78 4 2.75 4H4V2.75C4 1.78 4.78 1 5.75 1Zm0 1.5a.25.25 0 0 0-.25.25v6.5c0 .14.11.25.25.25h6.5c.14 0 .25-.11.25-.25v-6.5a.25.25 0 0 0-.25-.25ZM4 5.5H2.75a.25.25 0 0 0-.25.25v6.5c0 .14.11.25.25.25h6.5c.14 0 .25-.11.25-.25V11H5.75C4.78 11 4 10.22 4 9.25Z"/></svg>',
+    done: '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>',
+    download: '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .14.11.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14ZM7.25 7.69V1.75a.75.75 0 0 1 1.5 0v5.94l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 1.06-1.06Z"/></svg>'
+  };
+  var EXT = { bash: 'sh', sh: 'sh', shell: 'sh', zsh: 'sh', python: 'py', py: 'py', js: 'js', javascript: 'js', json: 'json',
+    yaml: 'yml', yml: 'yml', toml: 'toml', ini: 'ini', conf: 'conf', nginx: 'conf', powershell: 'ps1', ps1: 'ps1', html: 'html', css: 'css' };
+  function copyBar(text, name, ext) {
+    return '<div class="p4a-copybar" data-name="' + esc(name) + '" data-ext="' + esc(ext) + '">' +
+      '<button type="button" class="p4a-icon-btn" data-act="copy" title="Copy" aria-label="Copy">' + ICON.copy + '</button>' +
+      '<button type="button" class="p4a-icon-btn" data-act="download" title="Download" aria-label="Download">' + ICON.download + '</button>' +
+      '<textarea class="p4a-copy-src" hidden>' + esc(text) + '</textarea></div>';
+  }
+
+  // Light shell colouring: comments, commands, flags, strings, variables,
+  // operators. Each piece is escaped; unknown languages stay plain.
+  var SHELLISH = { '': 1, bash: 1, sh: 1, shell: 1, zsh: 1, console: 1, terminal: 1 };
+  function hlShell(code) {
+    return String(code).split('\n').map(function (line) {
+      var out = '', cmd = true, m, re = /('(?:[^'\\]|\\.)*'?|"(?:[^"\\]|\\.)*"?|#.*$|\s+|&&|\|\||[|;<>]+|[^\s'"|;<>]+)/g;
+      while ((m = re.exec(line))) {
+        var t = m[0], c = '';
+        if (/^\s+$/.test(t)) { out += t; continue; }
+        if (t.charAt(0) === '#') c = 'cm';
+        else if (/^['"]/.test(t)) c = 'st';
+        else if (/^(&&|\|\||[|;<>]+)$/.test(t)) { c = 'op'; if (!/^[<>]+$/.test(t)) cmd = true; out += '<span class="hl-op">' + esc(t) + '</span>'; continue; }
+        else if (cmd && /^[\d*\/,-]+$/.test(t)) c = 'va';
+        else if (cmd) { c = 'cmd'; cmd = /^(sudo|doas|env|time|nohup|exec)$/.test(t); }
+        else if (/^--?[A-Za-z]/.test(t)) c = 'fl';
+        else if (/\$/.test(t)) c = 'va';
+        out += c ? '<span class="hl-' + c + '">' + esc(t) + '</span>' : esc(t);
+      }
+      return out;
+    }).join('\n');
+  }
+
   B.code = function (b) {
     var code = b.code || '';
     var copy = b.copy !== false;
     var label = b.label ? '<div class="p4a-code-label">' + esc(b.label) + '</div>' : '';
     if (b.style === 'inline') {
-      return label + '<div class="bpe-code-row"><code>' + esc(code) + '</code>' +
+      return label + '<div class="bpe-code-row"><code>' + esc(code) + '</code>' + (copy ? copyBar(code, b.label || title(pageId), EXT[(b.lang || '').toLowerCase()] || 'txt') : '') +
         (copy ? '<button type="button" class="p4a-glass-btn bpe-copy-btn copy-btn" data-copy="' + esc(code) + '">Copy</button>' : '') + '</div>';
     }
-    return label + '<div class="p4a-term">' +
+    return label + '<div class="p4a-term">' + (copy ? copyBar(code, b.label || title(pageId), EXT[(b.lang || '').toLowerCase()] || 'txt') : '') +
       (copy ? '<button type="button" class="p4a-glass-btn p4a-term-copy copy-btn" data-copy="' + esc(code) + '">Copy</button>' : '') +
-      '<pre' + (b.lang ? ' data-lang="' + esc(b.lang) + '"' : '') + '>' + esc(code) + '</pre></div>';
+      '<pre' + (b.lang ? ' data-lang="' + esc(b.lang) + '"' : '') + '>' + (SHELLISH[(b.lang || '').toLowerCase()] ? hlShell(code) : esc(code)) + '</pre></div>';
   };
 
   B.template = function (b) {
     return (b.label ? '<div class="p4a-code-label">' + esc(b.label) + '</div>' : '') +
-      '<div class="tdt-box"><textarea readonly spellcheck="false">' + esc(b.text || '') + '</textarea></div>' +
+      '<div class="tdt-box">' + copyBar(b.text || '', b.label || title(pageId) + ' template', 'txt') + '<textarea readonly spellcheck="false">' + esc(b.text || '') + '</textarea></div>' +
       '<div class="tdt-copy-row"><button type="button" class="p4a-glass-btn bpe-copy-btn copy-btn" data-copy="' + esc(b.text || '') + '">Copy</button></div>';
   };
 
@@ -604,6 +749,20 @@
   B.html = function (b) { return '<div class="p4a-html">' + rich(b.html) + '</div>'; };
 
   // A lettered tile for things without an image or icon.
+  // Icon for a link item: its own icon, else the linked page's picture, else a
+  // small page / outside-link glyph. (No third-party favicons: fetching them
+  // would tell another site who is reading.)
+  var GLYPH = {
+    page: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 1.5h5.6L13 4.9v9.1a.5.5 0 0 1-.5.5h-9A.5.5 0 0 1 3 14V2a.5.5 0 0 1 .5-.5Zm5 .9V5.5h3.1M5.5 8h5v1h-5Zm0 2.5h5v1h-5Z" fill-rule="evenodd"/></svg>',
+    link: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9.5 2H14v4.5h-1.2V4L8.4 8.4l-.8-.8L12 3.2H9.5ZM3 4.5h4v1.2H4.2v6.1h6.1V9H11.5v4H3Z"/></svg>'
+  };
+  function itemIcon(it) {
+    if (it.icon) return img(it.icon, 'p4a-26-icon', '');
+    var m = String(it.url || '').match(/^page:([a-z0-9-]+)/), pg = m && P.site.pages[m[1]];
+    if (pg && pg.image) return img(pg.image, 'p4a-26-icon p4a-26-pic', '');
+    return '<span class="p4a-ph p4a-ph-sm p4a-ph-glyph" aria-hidden="true">' + (m ? GLYPH.page : GLYPH.link) + '</span>';
+  }
+
   function placeholder(name, cls) {
     var c = String(name || '?').replace(/^[^A-Za-z0-9]+/, '').charAt(0).toUpperCase() || '?';
     return '<span class="p4a-ph' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + esc(c) + '</span>';
@@ -683,7 +842,7 @@
           groups[c].map(function (t) {
             var tags = t.from.map(function (id) { return '<a href="' + esc(href(id)) + '#terminology" class="p4a-gl-tag">' + esc(title(id)) + '</a>'; }).join(' ');
             return '<details class="p4a-gl-item"><summary><span class="p4a-gl-term">' + esc(t.term) + '</span><span class="p4a-gl-tags">' +
-              t.from.map(function (id) { return esc(title(id).toUpperCase()); }).join(', ') + '</span></summary>' +
+              t.from.map(function (id) { return esc(title(id)); }).join(', ') + '</span></summary>' +
               '<div class="p4a-gl-def p4a-rich">' + rich(t.def) + '<p class="p4a-gl-src">From: ' + tags + '</p></div></details>';
           }).join('') + '</section>';
       }).join('');
@@ -896,17 +1055,17 @@
       : mode === 'guidemap' ? 'Guide Map' : 'Jump to a section';
     var tocTitle = page.tocTitle || defTitle;
     if (mode === 'guidemap') {
-      return '<section id="guide-map" class="p4a-1z p4a-tocsec"><h2 class="p4a-20">' + esc(tocTitle.toUpperCase()) + '</h2>' +
+      return '<section id="guide-map" class="p4a-1z p4a-tocsec"><h2 class="p4a-20">' + esc(tocTitle) + '</h2>' +
         '<div class="p4a-guide-map">' + items.map(function (t) {
           return '<a href="' + esc(t.href) + '" class="p4a-guide-map-tile"><div class="p4a-26" style="margin:0 0 8px;">' + t.label + '</div>' +
             '<div class="p4a-w" style="margin-bottom:6px;">' + esc(t.title) + '</div><div class="p4a-25">' + esc(t.desc) + '</div></a>';
         }).join('') + '</div></section>';
     }
-    return '<section id="guide-map" class="p4a-1z p4a-tocsec"><h2 class="p4a-20 p4a-20-tight p4a-toc-h">' + esc(tocTitle.toUpperCase()) + '</h2>' +
-      '<nav class="tdt-toc' + (items.length > 6 ? ' tdt-toc-2col' : '') + '">' + items.map(function (t, i) {
+    return '<section id="guide-map" class="p4a-1z p4a-tocsec"><h2 class="p4a-20 p4a-20-tight p4a-toc-h">' + esc(tocTitle) + '</h2>' +
+      '<div class="p4a-sub-body"><nav class="tdt-toc' + (items.length > 6 ? ' tdt-toc-2col' : '') + '">' + items.map(function (t, i) {
         return '<a href="' + esc(t.href) + '"' + (t.desc ? ' title="' + esc(t.desc) + '"' : '') + '><span class="tdt-toc-num">' + (i < 9 ? '0' : '') + (i + 1) + '</span>' +
           '<span class="tdt-toc-label">' + esc(t.title) + '</span></a>';
-      }).join('') + '</nav></section>';
+      }).join('') + '</nav></div></section>';
   }
 
   // Breadcrumb: Home / Topic / Page. Lesson pages are skipped so part pages stay short.
@@ -958,6 +1117,12 @@
     } else {
       left = '<a href="' + esc(href('home')) + '" class="p4a-glass-btn p4a-btn-home">&larr; Back to Home</a>';
       if ((pg.parts || []).length) right = '<a href="' + esc(href(pg.parts[0])) + '" class="p4a-glass-btn p4a-btn-nav">Start with Part 1: ' + esc(title(pg.parts[0])) + ' &rarr;</a>';
+      else if (pg.lesson && P.site.pages[pg.lesson]) right = '<a href="' + esc(href(pg.lesson)) + '" class="p4a-glass-btn p4a-btn-nav">Start the guide &rarr;</a>';
+      else {
+        // Overview pages without a guide point on to the next page in their section.
+        var sec = sectionOf(pageId), its = sec ? sec.items || [] : [], k = its.indexOf(pageId);
+        if (k !== -1 && k < its.length - 1 && P.site.pages[its[k + 1]]) right = '<a href="' + esc(href(its[k + 1])) + '" class="p4a-glass-btn p4a-btn-nav">Next: ' + esc(title(its[k + 1])) + ' &rarr;</a>';
+      }
     }
     return '<div class="p4a-2c p4a-2c-nav p4a-bottom-nav">' + left + right + '</div>';
   }
@@ -976,8 +1141,8 @@
       var inner = renderBlocks(s.blocks, 'sub', si);
       if (!inner && (s.blocks || []).length && !P.editing) return '';
       var sec = '<section id="' + esc(s.id) + '" class="p4a-1z p4a-sub" data-sub="' + si + '">' +
-        (s.title && !s.hideTitle ? '<h2 class="p4a-20 p4a-sub-title' + (s.blocks && s.blocks.length ? ' p4a-20-tight' : '') + '">' + esc(s.title.toUpperCase()) + '</h2>' : '') +
-        inner + '</section>';
+        (s.title && !s.hideTitle ? '<h2 class="p4a-20 p4a-sub-title' + (s.blocks && s.blocks.length ? ' p4a-20-tight' : '') + '">' + esc(s.title) + '</h2>' : '') +
+        '<div class="p4a-sub-body">' + inner + '</div></section>';
       return sec + (!placed && s.id === page.tocAfter ? toc : '');
     }).join('');
     if (empty) out += '<div class="p4a-inprogress"><span>In progress&hellip;</span><p>This page is still being written. Check back soon.</p></div>';
@@ -1000,7 +1165,24 @@
       });
     });
 
-    root.querySelectorAll('.tdt-box textarea').forEach(function (ta) {
+    root.querySelectorAll('.p4a-copybar').forEach(function (bar) {
+      var text = bar.querySelector('.p4a-copy-src').value;
+      bar.querySelector('[data-act="copy"]').addEventListener('click', function () {
+        var btn = this;
+        if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+        btn.innerHTML = ICON.done; btn.classList.add('is-done'); btn.title = 'Copied';
+        setTimeout(function () { btn.innerHTML = ICON.copy; btn.classList.remove('is-done'); btn.title = 'Copy'; }, 1500);
+      });
+      bar.querySelector('[data-act="download"]').addEventListener('click', function () {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+        a.download = slug(bar.getAttribute('data-name')) + '.' + (bar.getAttribute('data-ext') || 'txt');
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      });
+    });
+
+    root.querySelectorAll('.tdt-box > textarea').forEach(function (ta) {
       function fit() { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
       fit(); window.addEventListener('resize', fit);
     });
@@ -1143,19 +1325,7 @@
   }
 
   function wireChrome() {
-    var root = document.documentElement;
-    [['theme-night', 'data-night'], ['theme-contrast', 'data-contrast'], ['theme-backdrop', 'data-backdrop']].forEach(function (p) {
-      var el = document.getElementById(p[0]);
-      var cur = root.getAttribute(p[1]);
-      if (cur) el.checked = cur === 'on';
-      el.addEventListener('change', function () { root.setAttribute(p[1], el.checked ? 'on' : 'off'); });
-    });
-    if (!P._glass) {
-      P._glass = true;
-      var s = document.createElement('script');
-      s.src = ROOT + 'js/glass.js?v=' + VERSION;
-      document.body.appendChild(s);
-    }
+    wireTheme();
 
     // Phone layout: the sidebar is a slide-out menu.
     var menuBtn = document.getElementById('p4a-menu-btn');
@@ -1215,6 +1385,12 @@
     wireChrome();
     activate(main);
     P.afterRender.forEach(function (fn) { try { fn(main); } catch (e) { console.error(e); } });
+    // Docs style: a content page's own header (breadcrumb, title, actions)
+    // takes the site header's place. Moved after the admin decorations, so
+    // its edit toolbar comes along.
+    var slot = document.getElementById('p4a-hdr-page');
+    var mh = main.querySelector('.p4a-masthead');
+    if (slot && mh) slot.appendChild(mh);
     if (P._rendered) window.scrollTo(0, y);
     else if (location.hash) {
       var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));

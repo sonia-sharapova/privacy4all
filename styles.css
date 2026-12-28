@@ -2,6 +2,9 @@
 
 html { background: #dfe2e5; }
 
+/* Headings shown in capitals (kept in CSS so other styles can turn it off). */
+.p4a-s, .p4a-15, h2.p4a-20, .p4a-gl-tags { text-transform: uppercase; }
+
     body { margin: 0; background: #dfe2e5; font-size: 17px; }
     a { color: #2f6fed; text-decoration: none; }
     a:hover { text-decoration: underline; }
